@@ -14,6 +14,12 @@ export interface DashboardConfig {
     zipCode: string;
     backgroundImageUrl?: string; // User provided background
     contactEmail?: string;
+    headerSponsor?: {
+        name: string;
+        logoUrl: string;
+        linkUrl: string;
+        tagline?: string;
+    };
     theme: "default" | "glass";
     widgets: WidgetConfig[];
 }

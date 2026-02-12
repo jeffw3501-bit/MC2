@@ -37,10 +37,10 @@ export function WeatherWidget({ zipCode }: WeatherWidgetProps) {
             </div>
 
             {/* Next 60-min Activity Forecast */}
-            <div className="rounded-xl bg-slate-900/60 p-3 shadow-lg backdrop-blur-md border border-white/10">
-                <div className="flex items-center gap-2 mb-2">
+            <div className="rounded-xl bg-slate-900/60 p-4 shadow-lg backdrop-blur-md border border-white/10">
+                <div className="flex items-center gap-2 mb-3">
                     <ThermometerSun className="h-4 w-4 text-orange-400" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">Activity Forecast</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">Outdoor Activity Forecast - your weather for the next 60 minutes</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                     {activities.map((item, idx) => (

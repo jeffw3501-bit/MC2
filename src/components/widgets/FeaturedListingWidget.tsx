@@ -8,6 +8,7 @@ interface FeaturedListingWidgetProps {
     address?: string;
     imageUrl?: string;
     linkUrl?: string;
+    provider?: string;
 }
 
 export function FeaturedListingWidget({
@@ -15,7 +16,8 @@ export function FeaturedListingWidget({
     price = "$0",
     address = "123 Main St",
     imageUrl,
-    linkUrl = "#"
+    linkUrl = "#",
+    provider = "MC2 Properties"
 }: FeaturedListingWidgetProps) {
     return (
         <div className="flex h-full flex-col rounded-xl bg-slate-900/80 p-0 shadow-lg backdrop-blur-md border border-slate-700 overflow-hidden group relative">
@@ -38,7 +40,7 @@ export function FeaturedListingWidget({
                         <Home className="h-4 w-4 text-white" />
                     </div>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-blue-200 bg-blue-900/50 px-2 py-0.5 rounded-full backdrop-blur-sm">
-                        MC2 Featured Listing
+                        {provider} Feature
                     </span>
                 </div>
 

@@ -44,6 +44,12 @@ function DashboardContent() {
             zipCode: zipCodeParam,
             backgroundImageUrl: "https://dlajgvw9htjpb.cloudfront.net/cms/d66646a7-0b0a-44fc-b432-46407fb3f985/2282446/-7287908860828249403.jpg", // Featured Listing Background
             contactEmail: "info@mc2propertiescolorado.com",
+            headerSponsor: {
+                name: "MC2 Properties",
+                logoUrl: "https://mc2propertiescolorado.com/wp-content/uploads/2021/04/MC2-Logo-Horizontal-Color.png",
+                linkUrl: "https://mc2propertiescolorado.com",
+                tagline: "Your local real estate experts and neighbors"
+            },
             theme: "glass",
             widgets: [
                 // Row 1: Clock (Medium), Weather (Small), Base Status (Small)
@@ -156,23 +162,27 @@ function DashboardContent() {
                                 <HeaderDate />
                             </div>
                         </div>
-                        {/* MC2 Branding */}
-                        <div className="bg-white/95 backdrop-blur-md border border-blue-100 rounded-xl p-3 shadow-lg max-w-sm flex items-center gap-3">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src="https://mc2propertiescolorado.com/wp-content/uploads/2021/04/MC2-Logo-Horizontal-Color.png"
-                                alt="MC2 Properties"
-                                className="h-10 w-auto object-contain"
-                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                            />
-                            <div className="flex flex-col">
-                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Brought to you by</span>
-                                <a href="https://mc2propertiescolorado.com" target="_blank" className="text-sm font-bold text-slate-800 hover:text-blue-600 transition-colors">
-                                    MC2 Properties
-                                </a>
-                                <span className="text-[9px] text-slate-400 leading-tight">Your local real estate experts and neighbors</span>
+                        {/* Sponsor Branding */}
+                        {demoConfig.headerSponsor && (
+                            <div className="bg-white/95 backdrop-blur-md border border-blue-100 rounded-xl p-3 shadow-lg max-w-sm flex items-center gap-3">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                    src={demoConfig.headerSponsor.logoUrl}
+                                    alt={demoConfig.headerSponsor.name}
+                                    className="h-10 w-auto object-contain"
+                                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                />
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Brought to you by</span>
+                                    <a href={demoConfig.headerSponsor.linkUrl} target="_blank" className="text-sm font-bold text-slate-800 hover:text-blue-600 transition-colors">
+                                        {demoConfig.headerSponsor.name}
+                                    </a>
+                                    {demoConfig.headerSponsor.tagline && (
+                                        <span className="text-[9px] text-slate-400 leading-tight">{demoConfig.headerSponsor.tagline}</span>
+                                    )}
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </header>
 

@@ -18,7 +18,7 @@ export function BuilderForm() {
     // Widget State
     const [activeWidgets, setActiveWidgets] = useState<Record<string, boolean>>({
         weather: true,
-        clock: true,
+        clock: false, // Default off
         "base-status": false,
         news: false,
         "traffic-cam": false,
@@ -38,14 +38,28 @@ export function BuilderForm() {
         "traffic-cam": { location: "Main St", imageUrl: "" },
         "community-board": { advertiserName: "", bannerUrl: "", linkUrl: "" },
         "contact": { email: "" },
-        "featured-listing": { title: "Featured Home", price: "$0", address: "123 Main St", imageUrl: "", linkUrl: "" },
+        "featured-listing": { title: "Featured Home", price: "$0", address: "123 Main St", imageUrl: "", linkUrl: "", provider: "MC2 Properties" },
         "trash": { provider: "Waste Management", trashDay: "Tuesday", recycleDay: "Friday", scheduleUrl: "" },
         "specials": {
             items: [
-                { name: "Joe's Pizza - $10 Large", url: "#" },
-                { name: "Main St Cafe - Free Coffee", url: "#" }
+                { day: "Monday", name: "Monday Place", special: "Special 1", url: "#" },
+                { day: "Tuesday", name: "Tuesday Place", special: "Special 2", url: "#" },
+                { day: "Wednesday", name: "Wednesday Place", special: "Special 3", url: "#" },
+                { day: "Thursday", name: "Thursday Place", special: "Special 4", url: "#" },
+                { day: "Friday", name: "Friday Place", special: "Special 5", url: "#" },
+                { day: "Saturday", name: "Saturday Place", special: "Special 6", url: "#" },
+                { day: "Sunday", name: "Sunday Place", special: "Special 7", url: "#" },
             ]
         }
+    });
+
+    // Header Sponsor State
+    const [headerSponsor, setHeaderSponsor] = useState({
+        enabled: false,
+        name: "",
+        logoUrl: "",
+        linkUrl: "",
+        tagline: ""
     });
 
     // Helper for simple setting changes
@@ -56,8 +70,8 @@ export function BuilderForm() {
         }));
     };
 
-    // Helper for specials (simplified for prototype: just edit names/urls of 2 items)
-    const handleSpecialChange = (index: number, field: "name" | "url", value: string) => {
+    // Helper for specials (array based)
+    const handleSpecialChange = (index: number, field: string, value: string) => {
         setWidgetSettings(prev => {
             const newItems = [...prev["specials"].items];
             newItems[index] = { ...newItems[index], [field]: value };
@@ -108,6 +122,12 @@ export function BuilderForm() {
             zipCode,
             backgroundImageUrl: backgroundImageUrl || undefined,
             contactEmail: contactEmail || undefined,
+            headerSponsor: headerSponsor.enabled ? {
+                name: headerSponsor.name,
+                logoUrl: headerSponsor.logoUrl,
+                linkUrl: headerSponsor.linkUrl,
+                tagline: headerSponsor.tagline
+            } : undefined,
             theme: "glass",
             widgets
         };
@@ -192,6 +212,63 @@ export function BuilderForm() {
                             />
                         </div>
                     </div>
+
+                    <div className="mt-6 border-t pt-4">
+                        <div className="flex items-center gap-2 mb-4">
+                            <input
+                                type="checkbox"
+                                checked={headerSponsor.enabled}
+                                onChange={(e) => setHeaderSponsor(prev => ({ ...prev, enabled: e.target.checked }))}
+                                className="h-4 w-4"
+                            />
+                            <span className="font-bold text-slate-700">Enable Header Sponsorship</span>
+                        </div>
+
+                        {headerSponsor.enabled && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6 border-l-2 border-slate-200">
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-600">Sponsor Name</label>
+                                    <input
+                                        type="text"
+                                        className="mt-1 block w-full rounded-md border-slate-300 px-2 py-1 text-sm border"
+                                        placeholder="e.g. ACME Realty"
+                                        value={headerSponsor.name}
+                                        onChange={(e) => setHeaderSponsor(prev => ({ ...prev, name: e.target.value }))}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-600">Tagline (Bottom line)</label>
+                                    <input
+                                        type="text"
+                                        className="mt-1 block w-full rounded-md border-slate-300 px-2 py-1 text-sm border"
+                                        placeholder="Your Local Experts"
+                                        value={headerSponsor.tagline}
+                                        onChange={(e) => setHeaderSponsor(prev => ({ ...prev, tagline: e.target.value }))}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-600">Logo URL</label>
+                                    <input
+                                        type="text"
+                                        className="mt-1 block w-full rounded-md border-slate-300 px-2 py-1 text-sm border"
+                                        placeholder="https://..."
+                                        value={headerSponsor.logoUrl}
+                                        onChange={(e) => setHeaderSponsor(prev => ({ ...prev, logoUrl: e.target.value }))}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-600">Link URL</label>
+                                    <input
+                                        type="text"
+                                        className="mt-1 block w-full rounded-md border-slate-300 px-2 py-1 text-sm border"
+                                        placeholder="https://..."
+                                        value={headerSponsor.linkUrl}
+                                        onChange={(e) => setHeaderSponsor(prev => ({ ...prev, linkUrl: e.target.value }))}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Section 2: Widgets */}
@@ -219,13 +296,20 @@ export function BuilderForm() {
                                     <span className="text-sm font-medium">Local Events</span>
                                 </div>
                                 {activeWidgets.events && (
-                                    <input
-                                        type="text"
-                                        placeholder="Events Calendar URL"
-                                        className="text-xs border rounded px-2 py-1 w-full"
-                                        value={widgetSettings["events"].calendarUrl}
-                                        onChange={(e) => handleSChange("events", "calendarUrl", e.target.value)}
-                                    />
+                                    <div className="space-y-2">
+                                        <input
+                                            type="text"
+                                            placeholder="Events Calendar URL (Optional)"
+                                            className="text-xs border rounded px-2 py-1 w-full"
+                                            value={widgetSettings["events"].calendarUrl}
+                                            onChange={(e) => handleSChange("events", "calendarUrl", e.target.value)}
+                                        />
+                                        <textarea
+                                            placeholder="Or List Manual Events (One per line)"
+                                            className="text-xs border rounded px-2 py-1 w-full h-16"
+                                        // Placeholder for future manual implementation
+                                        />
+                                    </div>
                                 )}
                             </div>
 
@@ -265,6 +349,7 @@ export function BuilderForm() {
                                 </div>
                                 {activeWidgets["featured-listing"] && (
                                     <div className="space-y-2">
+                                        <input type="text" placeholder="Provider Name (e.g. MC2 Properties)" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["featured-listing"].provider} onChange={(e) => handleSChange("featured-listing", "provider", e.target.value)} />
                                         <input type="text" placeholder="Title/Address" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["featured-listing"].title} onChange={(e) => handleSChange("featured-listing", "title", e.target.value)} />
                                         <div className="grid grid-cols-2 gap-2">
                                             <input type="text" placeholder="Price" className="text-xs border rounded px-2 py-1" value={widgetSettings["featured-listing"].price} onChange={(e) => handleSChange("featured-listing", "price", e.target.value)} />
@@ -296,23 +381,28 @@ export function BuilderForm() {
                                 )}
                             </div>
 
-                            {/* Specials (Simplified) */}
+                            {/* Specials (Day Rotation) */}
                             <div className="border p-3 rounded-lg bg-white">
                                 <div className="flex items-center gap-2 mb-2">
                                     <input type="checkbox" checked={activeWidgets.specials} onChange={() => handleWidgetToggle("specials")} className="h-4 w-4" />
                                     <ShoppingBag className="h-4 w-4 text-slate-500" />
-                                    <span className="text-sm font-medium">Weekly Specials (2 Items)</span>
+                                    <span className="text-sm font-medium">Weekly Specials (Daily)</span>
                                 </div>
                                 {activeWidgets.specials && (
                                     <div className="space-y-2">
-                                        <div className="grid grid-cols-2 gap-1">
-                                            <input type="text" placeholder="Item 1 Name" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[0].name} onChange={(e) => handleSpecialChange(0, "name", e.target.value)} />
-                                            <input type="text" placeholder="Item 1 URL" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[0].url} onChange={(e) => handleSpecialChange(0, "url", e.target.value)} />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-1">
-                                            <input type="text" placeholder="Item 2 Name" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[1].name} onChange={(e) => handleSpecialChange(1, "name", e.target.value)} />
-                                            <input type="text" placeholder="Item 2 URL" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[1].url} onChange={(e) => handleSpecialChange(1, "url", e.target.value)} />
-                                        </div>
+                                        <p className="text-[10px] text-slate-400">Add specials for each day. Widget shows today's special.</p>
+                                        {widgetSettings["specials"].items.map((item: any, idx: number) => (
+                                            <div key={idx} className="border-b pb-2 mb-2 last:border-0">
+                                                <div className="flex justify-between mb-1">
+                                                    <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1 rounded">{item.day}</span>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-1 mb-1">
+                                                    <input type="text" placeholder="Restaurant Name" className="text-xs border rounded px-1 py-1" value={item.name} onChange={(e) => handleSpecialChange(idx, "name", e.target.value)} />
+                                                    <input type="text" placeholder="Special Offer" className="text-xs border rounded px-1 py-1" value={item.special} onChange={(e) => handleSpecialChange(idx, "special", e.target.value)} />
+                                                </div>
+                                                <input type="text" placeholder="Link URL" className="text-xs border rounded px-1 py-1 w-full" value={item.url} onChange={(e) => handleSpecialChange(idx, "url", e.target.value)} />
+                                            </div>
+                                        ))}
                                     </div>
                                 )}
                             </div>
@@ -325,9 +415,12 @@ export function BuilderForm() {
                                     <span className="text-sm font-medium">Trash & Recycling</span>
                                 </div>
                                 {activeWidgets.trash && (
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input type="text" placeholder="Provider" className="text-xs border rounded px-2 py-1" value={widgetSettings["trash"].provider} onChange={(e) => handleSChange("trash", "provider", e.target.value)} />
-                                        <input type="text" placeholder="Trash Day" className="text-xs border rounded px-2 py-1" value={widgetSettings["trash"].trashDay} onChange={(e) => handleSChange("trash", "trashDay", e.target.value)} />
+                                    <div className="space-y-2">
+                                        <input type="text" placeholder="Provider (e.g. Waste Management)" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["trash"].provider} onChange={(e) => handleSChange("trash", "provider", e.target.value)} />
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <input type="text" placeholder="Trash Day (Optional)" className="text-xs border rounded px-2 py-1" value={widgetSettings["trash"].trashDay} onChange={(e) => handleSChange("trash", "trashDay", e.target.value)} />
+                                            <input type="text" placeholder="Recycle Day (Optional)" className="text-xs border rounded px-2 py-1" value={widgetSettings["trash"].recycleDay} onChange={(e) => handleSChange("trash", "recycleDay", e.target.value)} />
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -336,13 +429,19 @@ export function BuilderForm() {
                             <div className="flex items-center gap-3">
                                 <input type="checkbox" checked={activeWidgets.fuel} onChange={() => handleWidgetToggle("fuel")} className="h-4 w-4" />
                                 <Fuel className="h-4 w-4 text-slate-500" />
-                                <span className="text-sm font-medium">Fuel Prices</span>
+                                <span className="text-sm font-medium">Fuel Prices (Uses Zip)</span>
                             </div>
 
                             {/* Contact */}
                             <div className="flex items-center gap-3">
                                 <input type="checkbox" checked={activeWidgets.contact} onChange={() => handleWidgetToggle("contact")} className="h-4 w-4" />
                                 <span className="text-sm font-medium">Contact Widget</span>
+                            </div>
+
+                            {/* Clock (Hidden by default) */}
+                            <div className="flex items-center gap-3 opacity-50">
+                                <input type="checkbox" checked={activeWidgets.clock} onChange={() => handleWidgetToggle("clock")} className="h-4 w-4" />
+                                <span className="text-sm font-medium">Clock (Legacy)</span>
                             </div>
                         </div>
                     </div>
