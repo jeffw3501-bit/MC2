@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, ArrowRight, LayoutDashboard, Settings, Plus, Trash2, Save } from "lucide-react";
-import { DashboardConfig, WidgetConfig } from "@/types/dashboard";
+import { Copy, LayoutDashboard, Settings, MapPin, Calendar, Megaphone, ShoppingBag, Trash2, Home, Fuel } from "lucide-react";
+import { WidgetConfig } from "@/types/dashboard";
 
 export function BuilderForm() {
     const router = useRouter();
@@ -27,17 +27,43 @@ export function BuilderForm() {
         trash: false,
         "community-board": false,
         contact: false,
-        fuel: false
+        fuel: false,
+        "featured-listing": false
     });
 
     // Widget Settings State
     const [widgetSettings, setWidgetSettings] = useState<Record<string, any>>({
         "base-status": { baseName: "Local Base", status: "Open", message: "Normal Ops", link: "#" },
         "events": { calendarUrl: "" },
-        "traffic-cam": { location: "Main St", imageUrl: "" }, // Simplified for now (single cam to start)
+        "traffic-cam": { location: "Main St", imageUrl: "" },
         "community-board": { advertiserName: "", bannerUrl: "", linkUrl: "" },
-        "contact": { email: "" }
+        "contact": { email: "" },
+        "featured-listing": { title: "Featured Home", price: "$0", address: "123 Main St", imageUrl: "", linkUrl: "" },
+        "trash": { provider: "Waste Management", trashDay: "Tuesday", recycleDay: "Friday", scheduleUrl: "" },
+        "specials": {
+            items: [
+                { name: "Joe's Pizza - $10 Large", url: "#" },
+                { name: "Main St Cafe - Free Coffee", url: "#" }
+            ]
+        }
     });
+
+    // Helper for simple setting changes
+    const handleSChange = (widget: string, field: string, value: string) => {
+        setWidgetSettings(prev => ({
+            ...prev,
+            [widget]: { ...prev[widget], [field]: value }
+        }));
+    };
+
+    // Helper for specials (simplified for prototype: just edit names/urls of 2 items)
+    const handleSpecialChange = (index: number, field: "name" | "url", value: string) => {
+        setWidgetSettings(prev => {
+            const newItems = [...prev["specials"].items];
+            newItems[index] = { ...newItems[index], [field]: value };
+            return { ...prev, "specials": { items: newItems } };
+        });
+    };
 
     const generateDashboard = (e: React.FormEvent) => {
         e.preventDefault();
@@ -45,84 +71,61 @@ export function BuilderForm() {
 
         const widgets: WidgetConfig[] = [];
 
-        // Always add Clock & Weather if enabled
+        // Always add Clock & Weather if enabled (or default)
         if (activeWidgets.clock) widgets.push({ id: "clock", type: "clock", size: "medium" });
         if (activeWidgets.weather) widgets.push({ id: "weather", type: "weather", size: "small", settings: { zipCode } });
-
-        // Add other widgets based on selection
-        if (activeWidgets["base-status"]) {
-            widgets.push({ id: "status", type: "base-status", size: "small", settings: widgetSettings["base-status"] });
-        }
+        if (activeWidgets["base-status"]) widgets.push({ id: "status", type: "base-status", size: "small", settings: widgetSettings["base-status"] });
         if (activeWidgets.news) widgets.push({ id: "news", type: "news", size: "large" });
+        if (activeWidgets.events) widgets.push({ id: "events", type: "events", size: "medium", settings: widgetSettings["events"] });
 
-        // Handle Traffic Cams (Simplified: user inputs one, we add it. In real app, allow multiple)
+        // Traffic (Simplified)
         if (activeWidgets["traffic-cam"]) {
-            widgets.push({
-                id: "traffic-1",
-                type: "traffic-cam",
-                size: "small",
-                settings: widgetSettings["traffic-cam"]
-            });
+            widgets.push({ id: "traffic-1", type: "traffic-cam", size: "small", settings: widgetSettings["traffic-cam"] });
         }
 
-        if (activeWidgets.events) {
-            widgets.push({ id: "events", type: "events", size: "medium", settings: widgetSettings["events"] });
-        }
-
-        if (activeWidgets.specials) widgets.push({ id: "specials", type: "specials", size: "medium" });
+        if (activeWidgets.specials) widgets.push({ id: "specials", type: "specials", size: "medium", settings: widgetSettings["specials"] });
 
         if (activeWidgets["community-board"]) {
-            widgets.push({
-                id: "board",
-                type: "community-board",
-                size: "medium",
-                settings: widgetSettings["community-board"]
-            });
+            widgets.push({ id: "board", type: "community-board", size: "medium", settings: widgetSettings["community-board"] });
         }
 
-        if (activeWidgets.trash) widgets.push({ id: "trash", type: "trash", size: "small" });
+        if (activeWidgets.trash) widgets.push({ id: "trash", type: "trash", size: "small", settings: widgetSettings["trash"] });
+
+        if (activeWidgets.fuel) widgets.push({ id: "fuel", type: "fuel", size: "small", settings: { zipCode } });
+
+        if (activeWidgets["featured-listing"]) {
+            widgets.push({ id: "featured", type: "featured-listing", size: "medium", settings: widgetSettings["featured-listing"] });
+        }
 
         if (activeWidgets.contact) {
-            widgets.push({
-                id: "contact",
-                type: "contact",
-                size: "small",
-                settings: { email: contactEmail || widgetSettings["contact"].email }
-            });
+            widgets.push({ id: "contact", type: "contact", size: "medium", settings: { email: contactEmail || widgetSettings["contact"].email } });
         }
 
-        if (activeWidgets.fuel) {
-            widgets.push({ id: "fuel", type: "fuel", size: "small", settings: { zipCode } });
-        }
+        // Create Full Config Object
+        const fullConfig = {
+            id: `custom-${Date.now()}`,
+            communityName,
+            zipCode,
+            backgroundImageUrl: backgroundImageUrl || undefined,
+            contactEmail: contactEmail || undefined,
+            theme: "glass",
+            widgets
+        };
 
-        // Compress config to URL params (mocking the persistence)
-        // For this prototype, we'll just reconstruct the basic params + a few critical settings
-        // A production app would POST to an API and return a short ID.
+        // Serialize to Base64
+        const jsonString = JSON.stringify(fullConfig);
+        const base64Config = btoa(jsonString);
 
-        const params = new URLSearchParams();
-        params.set("title", communityName); // Matches logic in page.tsx
-        params.set("zip", zipCode);
+        const path = `/dashboard?config=${base64Config}`;
+        const finalUrl = `${window.location.origin}${path}`;
 
-        // Warn user: Full custom config requires database persistence in real app.
-        // For now, we will just link to the demo config URL structure for the "Basic" ones, 
-        // but building a URL that encodes ALL settings is too long without a backend.
-
-        // HACK for Prototype: We will just generate the 'demo-denver' style link for now
-        // but tailored with their title/zip.
-        // Real implementation requires backend.
-
-        alert("In this prototype, we generate a link based on Title/Zip. Custom widget settings would require a backend database to save.");
-
-        const path = `/dashboard?${params.toString()}`;
-        const fullUrl = `${window.location.origin}${path}`;
-
-        setUrl(fullUrl);
+        setUrl(finalUrl);
     };
 
     const copyToClipboard = () => {
         if (generatedUrl) {
             navigator.clipboard.writeText(generatedUrl);
-            alert("Copied to clipboard!");
+            alert("Copied custom link to clipboard!");
         }
     };
 
@@ -130,18 +133,11 @@ export function BuilderForm() {
         setActiveWidgets(prev => ({ ...prev, [w]: !prev[w] }));
     };
 
-    const handleSettingChange = (widget: string, field: string, value: string) => {
-        setWidgetSettings(prev => ({
-            ...prev,
-            [widget]: { ...prev[widget], [field]: value }
-        }));
-    };
-
     return (
-        <div className="w-full max-w-4xl space-y-8 rounded-xl bg-white p-8 shadow-xl border border-slate-100">
+        <div className="w-full max-w-5xl space-y-8 rounded-xl bg-white p-6 md:p-8 shadow-xl border border-slate-100">
             <div className="text-center">
                 <h2 className="text-3xl font-bold tracking-tight text-slate-900">Dashboard Builder</h2>
-                <p className="mt-2 text-slate-500">Customize your community dashboard.</p>
+                <p className="mt-2 text-slate-500">Customize your community dashboard and generate a shareable link.</p>
             </div>
 
             <form onSubmit={generateDashboard} className="space-y-8">
@@ -202,104 +198,151 @@ export function BuilderForm() {
                 <div className="bg-slate-50 p-6 rounded-xl border border-slate-200">
                     <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
                         <Settings className="h-5 w-5 text-blue-600" />
-                        Select & Configure Widgets
+                        Widgets & Content
                     </h3>
 
-                    <div className="space-y-4">
-                        {/* Weather & Clock (Always On mostly) */}
-                        <div className="flex items-center gap-3">
-                            <input type="checkbox" checked={activeWidgets.weather} onChange={() => handleWidgetToggle("weather")} className="h-4 w-4 text-blue-600 rounded" />
-                            <span className="text-sm font-medium">Weather & Forecast</span>
-                        </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-                        {/* Traffic Cam */}
-                        <div className="border-t pt-3">
-                            <div className="flex items-center gap-3 mb-2">
-                                <input type="checkbox" checked={activeWidgets["traffic-cam"]} onChange={() => handleWidgetToggle("traffic-cam")} className="h-4 w-4 text-blue-600 rounded" />
-                                <span className="text-sm font-medium">Traffic Camera</span>
+                        {/* Column 1 */}
+                        <div className="space-y-6">
+                            {/* Weather */}
+                            <div className="flex items-center gap-3">
+                                <input type="checkbox" checked={activeWidgets.weather} onChange={() => handleWidgetToggle("weather")} className="h-4 w-4" />
+                                <span className="text-sm font-medium">Weather & Forecast (Zip Based)</span>
                             </div>
-                            {activeWidgets["traffic-cam"] && (
-                                <div className="ml-7 grid grid-cols-1 md:grid-cols-2 gap-2">
-                                    <input
-                                        type="text"
-                                        placeholder="Location Name"
-                                        className="text-xs border rounded px-2 py-1"
-                                        value={widgetSettings["traffic-cam"].location}
-                                        onChange={(e) => handleSettingChange("traffic-cam", "location", e.target.value)}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Image URL"
-                                        className="text-xs border rounded px-2 py-1"
-                                        value={widgetSettings["traffic-cam"].imageUrl}
-                                        onChange={(e) => handleSettingChange("traffic-cam", "imageUrl", e.target.value)}
-                                    />
+
+                            {/* Events */}
+                            <div className="border p-3 rounded-lg bg-white">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" checked={activeWidgets.events} onChange={() => handleWidgetToggle("events")} className="h-4 w-4" />
+                                    <Calendar className="h-4 w-4 text-slate-500" />
+                                    <span className="text-sm font-medium">Local Events</span>
                                 </div>
-                            )}
-                        </div>
-
-                        {/* Events */}
-                        <div className="border-t pt-3">
-                            <div className="flex items-center gap-3 mb-2">
-                                <input type="checkbox" checked={activeWidgets.events} onChange={() => handleWidgetToggle("events")} className="h-4 w-4 text-blue-600 rounded" />
-                                <span className="text-sm font-medium">Local Events Calendar</span>
-                            </div>
-                            {activeWidgets.events && (
-                                <div className="ml-7">
+                                {activeWidgets.events && (
                                     <input
                                         type="text"
-                                        placeholder="Calendar URL"
+                                        placeholder="Events Calendar URL"
                                         className="text-xs border rounded px-2 py-1 w-full"
                                         value={widgetSettings["events"].calendarUrl}
-                                        onChange={(e) => handleSettingChange("events", "calendarUrl", e.target.value)}
+                                        onChange={(e) => handleSChange("events", "calendarUrl", e.target.value)}
                                     />
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Base Status */}
-                        <div className="border-t pt-3">
-                            <div className="flex items-center gap-3 mb-2">
-                                <input type="checkbox" checked={activeWidgets["base-status"]} onChange={() => handleWidgetToggle("base-status")} className="h-4 w-4 text-blue-600 rounded" />
-                                <span className="text-sm font-medium">Operating Status (Base/School)</span>
+                                )}
                             </div>
-                            {activeWidgets["base-status"] && (
-                                <div className="ml-7 grid grid-cols-1 md:grid-cols-3 gap-2">
-                                    <input
-                                        type="text"
-                                        placeholder="Name (e.g. School)"
-                                        className="text-xs border rounded px-2 py-1"
-                                        value={widgetSettings["base-status"].baseName}
-                                        onChange={(e) => handleSettingChange("base-status", "baseName", e.target.value)}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Status Check URL"
-                                        className="text-xs border rounded px-2 py-1"
-                                        value={widgetSettings["base-status"].link}
-                                        onChange={(e) => handleSettingChange("base-status", "link", e.target.value)}
-                                    />
+
+                            {/* Traffic */}
+                            <div className="border p-3 rounded-lg bg-white">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" checked={activeWidgets["traffic-cam"]} onChange={() => handleWidgetToggle("traffic-cam")} className="h-4 w-4" />
+                                    <MapPin className="h-4 w-4 text-slate-500" />
+                                    <span className="text-sm font-medium">Traffic Cam</span>
                                 </div>
-                            )}
+                                {activeWidgets["traffic-cam"] && (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <input
+                                            type="text"
+                                            placeholder="Location Name"
+                                            className="text-xs border rounded px-2 py-1"
+                                            value={widgetSettings["traffic-cam"].location}
+                                            onChange={(e) => handleSChange("traffic-cam", "location", e.target.value)}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Image URL"
+                                            className="text-xs border rounded px-2 py-1"
+                                            value={widgetSettings["traffic-cam"].imageUrl}
+                                            onChange={(e) => handleSChange("traffic-cam", "imageUrl", e.target.value)}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Featured Listing */}
+                            <div className="border p-3 rounded-lg bg-white border-blue-100">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" checked={activeWidgets["featured-listing"]} onChange={() => handleWidgetToggle("featured-listing")} className="h-4 w-4" />
+                                    <Home className="h-4 w-4 text-blue-500" />
+                                    <span className="text-sm font-medium text-blue-900">Featured Real Estate</span>
+                                </div>
+                                {activeWidgets["featured-listing"] && (
+                                    <div className="space-y-2">
+                                        <input type="text" placeholder="Title/Address" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["featured-listing"].title} onChange={(e) => handleSChange("featured-listing", "title", e.target.value)} />
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <input type="text" placeholder="Price" className="text-xs border rounded px-2 py-1" value={widgetSettings["featured-listing"].price} onChange={(e) => handleSChange("featured-listing", "price", e.target.value)} />
+                                            <input type="text" placeholder="Address Subtitle" className="text-xs border rounded px-2 py-1" value={widgetSettings["featured-listing"].address} onChange={(e) => handleSChange("featured-listing", "address", e.target.value)} />
+                                        </div>
+                                        <input type="text" placeholder="Image URL" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["featured-listing"].imageUrl} onChange={(e) => handleSChange("featured-listing", "imageUrl", e.target.value)} />
+                                        <input type="text" placeholder="Detail Link URL" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["featured-listing"].linkUrl} onChange={(e) => handleSChange("featured-listing", "linkUrl", e.target.value)} />
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
-                        {/* Other simple toggles */}
-                        <div className="border-t pt-3 grid grid-cols-2 gap-y-3">
+                        {/* Column 2 */}
+                        <div className="space-y-6">
+
+                            {/* Community Board */}
+                            <div className="border p-3 rounded-lg bg-white">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" checked={activeWidgets["community-board"]} onChange={() => handleWidgetToggle("community-board")} className="h-4 w-4" />
+                                    <Megaphone className="h-4 w-4 text-slate-500" />
+                                    <span className="text-sm font-medium">Community Board (Ad/Sponsor)</span>
+                                </div>
+                                {activeWidgets["community-board"] && (
+                                    <div className="space-y-2">
+                                        <input type="text" placeholder="Advertiser Name" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["community-board"].advertiserName} onChange={(e) => handleSChange("community-board", "advertiserName", e.target.value)} />
+                                        <input type="text" placeholder="Banner Image URL" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["community-board"].bannerUrl} onChange={(e) => handleSChange("community-board", "bannerUrl", e.target.value)} />
+                                        <input type="text" placeholder="Link URL" className="text-xs border rounded px-2 py-1 w-full" value={widgetSettings["community-board"].linkUrl} onChange={(e) => handleSChange("community-board", "linkUrl", e.target.value)} />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Specials (Simplified) */}
+                            <div className="border p-3 rounded-lg bg-white">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" checked={activeWidgets.specials} onChange={() => handleWidgetToggle("specials")} className="h-4 w-4" />
+                                    <ShoppingBag className="h-4 w-4 text-slate-500" />
+                                    <span className="text-sm font-medium">Weekly Specials (2 Items)</span>
+                                </div>
+                                {activeWidgets.specials && (
+                                    <div className="space-y-2">
+                                        <div className="grid grid-cols-2 gap-1">
+                                            <input type="text" placeholder="Item 1 Name" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[0].name} onChange={(e) => handleSpecialChange(0, "name", e.target.value)} />
+                                            <input type="text" placeholder="Item 1 URL" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[0].url} onChange={(e) => handleSpecialChange(0, "url", e.target.value)} />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-1">
+                                            <input type="text" placeholder="Item 2 Name" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[1].name} onChange={(e) => handleSpecialChange(1, "name", e.target.value)} />
+                                            <input type="text" placeholder="Item 2 URL" className="text-xs border rounded px-1 py-1" value={widgetSettings["specials"].items[1].url} onChange={(e) => handleSpecialChange(1, "url", e.target.value)} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Trash */}
+                            <div className="border p-3 rounded-lg bg-white">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <input type="checkbox" checked={activeWidgets.trash} onChange={() => handleWidgetToggle("trash")} className="h-4 w-4" />
+                                    <Trash2 className="h-4 w-4 text-slate-500" />
+                                    <span className="text-sm font-medium">Trash & Recycling</span>
+                                </div>
+                                {activeWidgets.trash && (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <input type="text" placeholder="Provider" className="text-xs border rounded px-2 py-1" value={widgetSettings["trash"].provider} onChange={(e) => handleSChange("trash", "provider", e.target.value)} />
+                                        <input type="text" placeholder="Trash Day" className="text-xs border rounded px-2 py-1" value={widgetSettings["trash"].trashDay} onChange={(e) => handleSChange("trash", "trashDay", e.target.value)} />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Fuel */}
                             <div className="flex items-center gap-3">
-                                <input type="checkbox" checked={activeWidgets.fuel} onChange={() => handleWidgetToggle("fuel")} className="h-4 w-4 text-blue-600 rounded" />
+                                <input type="checkbox" checked={activeWidgets.fuel} onChange={() => handleWidgetToggle("fuel")} className="h-4 w-4" />
+                                <Fuel className="h-4 w-4 text-slate-500" />
                                 <span className="text-sm font-medium">Fuel Prices</span>
                             </div>
+
+                            {/* Contact */}
                             <div className="flex items-center gap-3">
-                                <input type="checkbox" checked={activeWidgets.trash} onChange={() => handleWidgetToggle("trash")} className="h-4 w-4 text-blue-600 rounded" />
-                                <span className="text-sm font-medium">Trash & Recycling</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <input type="checkbox" checked={activeWidgets.specials} onChange={() => handleWidgetToggle("specials")} className="h-4 w-4 text-blue-600 rounded" />
-                                <span className="text-sm font-medium">Weekly Specials</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <input type="checkbox" checked={activeWidgets.news} onChange={() => handleWidgetToggle("news")} className="h-4 w-4 text-blue-600 rounded" />
-                                <span className="text-sm font-medium">News Ticker</span>
+                                <input type="checkbox" checked={activeWidgets.contact} onChange={() => handleWidgetToggle("contact")} className="h-4 w-4" />
+                                <span className="text-sm font-medium">Contact Widget</span>
                             </div>
                         </div>
                     </div>
@@ -309,7 +352,7 @@ export function BuilderForm() {
                     type="submit"
                     className="flex w-full justify-center rounded-xl bg-blue-600 px-4 py-4 text-lg font-bold text-white shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all"
                 >
-                    Generate Dashboard
+                    Generate Live Dashboard Link
                 </button>
             </form>
 
@@ -317,7 +360,7 @@ export function BuilderForm() {
                 <div className="mt-8 rounded-xl bg-green-50 p-6 border border-green-200">
                     <h3 className="text-lg font-bold text-green-800 mb-2">Dashboard Ready!</h3>
                     <p className="text-sm text-green-700 mb-4">
-                        Note: In this prototype, complex widget settings are not saved to the URL. The link below will open a demo dashboard customized with your Name & Zip.
+                        This URL contains your complete configuration. You can share it, verify it, or bookmark it. No login required.
                     </p>
                     <div className="flex items-center gap-2">
                         <input

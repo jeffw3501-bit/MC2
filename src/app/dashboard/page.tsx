@@ -10,102 +10,125 @@ import { HeaderDate } from "@/components/widgets/HeaderDate";
 function DashboardContent() {
     const searchParams = useSearchParams();
 
-    const zipCode = searchParams.get("zip") || "80016";
-    const titleParams = searchParams.get("title");
+    const configParam = searchParams.get("config");
 
-    // Default to Aurora 80016 if no title provided
-    const communityName = titleParams || (zipCode === "80016" ? "Aurora" : "Community");
+    let demoConfig: DashboardConfig;
 
-    // Robust Demo Config for 80016
-    const demoConfig: DashboardConfig = {
-        id: "demo-aurora-80016",
-        communityName: communityName,
-        zipCode: zipCode,
-        backgroundImageUrl: "https://dlajgvw9htjpb.cloudfront.net/cms/d66646a7-0b0a-44fc-b432-46407fb3f985/2282446/-7287908860828249403.jpg", // Featured Listing Background
-        contactEmail: "info@mc2propertiescolorado.com",
-        theme: "glass",
-        widgets: [
-            // Row 1: Clock (Medium), Weather (Small), Base Status (Small)
-            { id: "clock-main", type: "clock", size: "medium" },
-            { id: "weather-main", type: "weather", size: "small", settings: { zipCode: "80016" } },
-            {
-                id: "status-main",
-                type: "base-status",
-                size: "small",
-                settings: { baseName: "Cherry Creek Schools", status: "Open", message: "Normal Schedule", link: "https://www.cherrycreekschools.org/" }
-            },
+    if (configParam) {
+        try {
+            const decoded = atob(configParam);
+            demoConfig = JSON.parse(decoded);
+        } catch (e) {
+            console.error("Failed to parse config from URL", e);
+            // Fallback to error or default
+            demoConfig = {
+                id: "error",
+                communityName: "Error Loading Config",
+                zipCode: "00000",
+                theme: "default",
+                widgets: []
+            };
+        }
+    } else {
+        // Legacy/Demo Mode Logic
+        const zipCodeParam = searchParams.get("zip") || "80016";
+        const titleParams = searchParams.get("title");
 
-            // Row 2: News Ticker (Large), Events (Medium)
-            { id: "news-feed", type: "news", size: "large" },
-            {
-                id: "events-main",
-                type: "events",
-                size: "medium",
-                settings: { calendarUrl: "https://www.auroragov.org/things_to_do/events" }
-            },
+        // Default to Aurora 80016 if no title provided
+        const communityName = titleParams || (zipCodeParam === "80016" ? "Aurora" : "Community");
 
-            // Row 3: Traffic Cams (2 Small), Specials (Medium)
-            {
-                id: "traffic-1",
-                type: "traffic-cam",
-                size: "small",
-                settings: { location: "E-470 & Gartrell", imageUrl: "https://www.cotrip.org/images/cameras/CDOT/470E009.65.jpg" }
-            },
-            {
-                id: "traffic-2",
-                type: "traffic-cam",
-                size: "small",
-                settings: { location: "Parker Rd & Arapahoe", imageUrl: "https://www.cotrip.org/images/cameras/CDOT/083N006.10.jpg" }
-            },
-            {
-                id: "specials-main",
-                type: "specials",
-                size: "medium",
-                settings: {
-                    items: [
-                        { name: "Heritage Cafe - Kids Eat Free Tue", url: "https://img1.wsimg.com/isteam/ip/9d6ee24e-4f30-466d-926c-d2c700388d08/Menu%202024.jpg" },
-                        { name: "Southlands - Summer Concerts", url: "https://www.shopsouthlands.com/" },
-                        { name: "Bentley's Pet Stuff - 20% Off", url: "#" },
-                        { name: "Legends Coffee - Happy Hour", url: "#" }
-                    ]
-                }
-            },
+        // Robust Demo Config for 80016
+        demoConfig = {
+            id: "demo-aurora-80016",
+            communityName: communityName,
+            zipCode: zipCodeParam,
+            backgroundImageUrl: "https://dlajgvw9htjpb.cloudfront.net/cms/d66646a7-0b0a-44fc-b432-46407fb3f985/2282446/-7287908860828249403.jpg", // Featured Listing Background
+            contactEmail: "info@mc2propertiescolorado.com",
+            theme: "glass",
+            widgets: [
+                // Row 1: Clock (Medium), Weather (Small), Base Status (Small)
+                { id: "clock-main", type: "clock", size: "medium" },
+                { id: "weather-main", type: "weather", size: "small", settings: { zipCode: "80016" } },
+                {
+                    id: "status-main",
+                    type: "base-status",
+                    size: "small",
+                    settings: { baseName: "Cherry Creek Schools", status: "Open", message: "Normal Schedule", link: "https://www.cherrycreekschools.org/" }
+                },
 
-            // Row 4: Community Board (Medium - Branding), Trash (Small), Fuel (Small)
-            {
-                id: "mc2-branding",
-                type: "community-board",
-                size: "medium",
-                settings: {
-                    advertiserName: "MC2 Properties",
-                    bannerUrl: "https://mc2propertiescolorado.com/wp-content/uploads/2021/04/MC2-Logo-Horizontal-Color.png", // Attempting to guess logo or use placeholder if not found. Using text fallback if image breaks.
-                    linkUrl: "https://mc2propertiescolorado.com"
-                }
-            },
-            {
-                id: "trash-main",
-                type: "trash",
-                size: "small",
-                settings: { provider: "Waste Management", trashDay: "Wednesday", recycleDay: "Wednesday", scheduleUrl: "https://www.wm.com" }
-            },
-            { id: "fuel-main", type: "fuel", size: "small", settings: { zipCode: "80016" } },
+                // Row 2: News Ticker (Large), Events (Medium)
+                { id: "news-feed", type: "news", size: "large" },
+                {
+                    id: "events-main",
+                    type: "events",
+                    size: "medium",
+                    settings: { calendarUrl: "https://www.auroragov.org/things_to_do/events" }
+                },
 
-            // Row 5: Featured Listing (Medium), Contact (Small)
-            {
-                id: "featured-listing",
-                type: "featured-listing",
-                size: "medium",
-                settings: {
-                    title: "23451 E Rockinghorse Parkway",
-                    address: "23451 E Rockinghorse Parkway, Aurora, CO 80016",
-                    price: "$1,075,000",
-                    imageUrl: "https://dlajgvw9htjpb.cloudfront.net/cms/d66646a7-0b0a-44fc-b432-46407fb3f985/2282446/-7287908860828249403.jpg",
-                    linkUrl: "https://mc2propertiescolorado.com/properties/23451-e-rockinghorse-parkway-aurora-co-us-80016-rec2282446"
-                }
-            },
-            { id: "contact-main", type: "contact", size: "medium", settings: { email: "info@mc2propertiescolorado.com" } },
-        ]
-    };
+                // Row 3: Traffic Cams (2 Small), Specials (Medium)
+                {
+                    id: "traffic-1",
+                    type: "traffic-cam",
+                    size: "small",
+                    settings: { location: "E-470 & Gartrell", imageUrl: "https://www.cotrip.org/images/cameras/CDOT/470E009.65.jpg" }
+                },
+                {
+                    id: "traffic-2",
+                    type: "traffic-cam",
+                    size: "small",
+                    settings: { location: "Parker Rd & Arapahoe", imageUrl: "https://www.cotrip.org/images/cameras/CDOT/083N006.10.jpg" }
+                },
+                {
+                    id: "specials-main",
+                    type: "specials",
+                    size: "medium",
+                    settings: {
+                        items: [
+                            { name: "Heritage Cafe - Kids Eat Free Tue", url: "https://img1.wsimg.com/isteam/ip/9d6ee24e-4f30-466d-926c-d2c700388d08/Menu%202024.jpg" },
+                            { name: "Southlands - Summer Concerts", url: "https://www.shopsouthlands.com/" },
+                            { name: "Bentley's Pet Stuff - 20% Off", url: "#" },
+                            { name: "Legends Coffee - Happy Hour", url: "#" }
+                        ]
+                    }
+                },
+
+                // Row 4: Community Board (Medium - Branding), Trash (Small), Fuel (Small)
+                {
+                    id: "mc2-branding",
+                    type: "community-board",
+                    size: "medium",
+                    settings: {
+                        advertiserName: "MC2 Properties",
+                        bannerUrl: "https://mc2propertiescolorado.com/wp-content/uploads/2021/04/MC2-Logo-Horizontal-Color.png", // Attempting to guess logo or use placeholder if not found. Using text fallback if image breaks.
+                        linkUrl: "https://mc2propertiescolorado.com"
+                    }
+                },
+                {
+                    id: "trash-main",
+                    type: "trash",
+                    size: "small",
+                    settings: { provider: "Waste Management", trashDay: "Wednesday", recycleDay: "Wednesday", scheduleUrl: "https://www.wm.com" }
+                },
+                { id: "fuel-main", type: "fuel", size: "small", settings: { zipCode: "80016" } },
+
+                // Row 5: Featured Listing (Medium), Contact (Small)
+                {
+                    id: "featured-listing",
+                    type: "featured-listing",
+                    size: "medium",
+                    settings: {
+                        title: "23451 E Rockinghorse Parkway",
+                        address: "23451 E Rockinghorse Parkway, Aurora, CO 80016",
+                        price: "$1,075,000",
+                        imageUrl: "https://dlajgvw9htjpb.cloudfront.net/cms/d66646a7-0b0a-44fc-b432-46407fb3f985/2282446/-7287908860828249403.jpg",
+                        linkUrl: "https://mc2propertiescolorado.com/properties/23451-e-rockinghorse-parkway-aurora-co-us-80016-rec2282446"
+                    }
+                },
+                { id: "contact-main", type: "contact", size: "medium", settings: { email: "info@mc2propertiescolorado.com" } },
+            ]
+        };
+    }
+
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-blue-500/30">
